@@ -13,9 +13,16 @@ try
     Directory.CreateDirectory(databaseDirectory);
 
     // get the user table ready before opening the login prompt
-    var users = new SqliteUserRepository(Path.Combine(databaseDirectory, "sams.db"));
+    var databasePath = Path.Combine(databaseDirectory, "sams.db");
+    var users = new SqliteUserRepository(databasePath);
     users.Initialize();
-    new LoginPrompt(new AuthenticationService(users)).Run();
+    // get the student table ready and clear archives that expired while the app was closed
+    var studentRepository = new SqliteStudentRepository(databasePath);
+    studentRepository.Initialize();
+    var students = new StudentService(studentRepository, TimeProvider.System);
+    students.PurgeExpired();
+
+    new LoginPrompt(new AuthenticationService(users), new StudentMenu(students)).Run();
     return 0;
 }
 catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
