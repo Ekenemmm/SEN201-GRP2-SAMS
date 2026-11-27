@@ -21,7 +21,7 @@ internal sealed class StudentMenu(StudentService students)
                     View();
                     break;
                 case "2":
-                    Save(null);
+                    AddStudents();
                     break;
                 case "3":
                     var student = SelectStudent(archived: false);
@@ -61,7 +61,15 @@ internal sealed class StudentMenu(StudentService students)
         }
     }
 
-    private void Save(Student? student)
+    private void AddStudents()
+    {
+        // start another form only after a successful save
+        while (Save(null) && ConsoleInput.AddAnother("student"))
+        {
+        }
+    }
+
+    private bool Save(Student? student)
     {
         // on edit, enter keeps the current value and /cancel leaves the form
         Console.WriteLine(student is null
@@ -70,19 +78,19 @@ internal sealed class StudentMenu(StudentService students)
 
         var previous = student?.Details;
         var name = ReadField("Name", previous?.Name);
-        if (name is null) return;
+        if (name is null) return false;
 
         var matric = ReadField("Matric number", previous?.MatricNumber);
-        if (matric is null) return;
+        if (matric is null) return false;
 
         var department = ReadField("Department", previous?.Department);
-        if (department is null) return;
+        if (department is null) return false;
 
         int level;
         while (true)
         {
             var input = ReadField("Level (e.g. 100)", previous?.Level.ToString());
-            if (input is null) return;
+            if (input is null) return false;
             if (int.TryParse(input, out level) && level > 0) break;
             Console.WriteLine("Enter a positive whole number for the level.");
         }
@@ -97,12 +105,12 @@ internal sealed class StudentMenu(StudentService students)
                 Console.WriteLine(result == StudentSaveResult.Saved
                     ? "Student saved."
                     : "This student is no longer available for editing.");
-                return;
+                return result == StudentSaveResult.Saved;
             }
 
             Console.WriteLine("That matric number is already in use. Enter a different one.");
             matric = ReadField("Matric number");
-            if (matric is null) return;
+            if (matric is null) return false;
         }
     }
 
