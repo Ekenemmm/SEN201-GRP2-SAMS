@@ -16,3 +16,5 @@ After signing in as an Admin, choose **Student management** to view, add, edit, 
 Admins can choose **Add Lecturer** to create a separate login and assign one course, department, and numeric level. The Lecturer can then sign in with the username and password set by the Admin.
 
 Lecturers can choose **Record attendance**, enter a date as `yyyy-MM-dd`, and mark each active student in the assigned department and level as Present or Absent. Each Lecturer can record one session per date.
+
+Choose **Saved attendance** to view and correct Present or Absent marks. Lecturers see their own sessions, and Admins see all sessions. Entering a date already recorded by the signed-in Lecturer also opens its saved marks.

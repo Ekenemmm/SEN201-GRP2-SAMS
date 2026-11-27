@@ -112,6 +112,82 @@ public sealed class SqliteAttendanceRepository(string databasePath) : IAttendanc
         return AttendanceSaveResult.Saved;
     }
 
+    public IReadOnlyList<SavedAttendanceSession> ListSessions(long? lecturerId)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+
+        // a lecturer id filters the list, while a null scope lets the admin see all dates
+        command.CommandText = """
+            SELECT a.SessionId, a.SessionDate, p.Name, a.Course, a.Department, a.Level
+            FROM AttendanceSessions a
+            JOIN LecturerProfiles p ON p.UserId = a.LecturerId
+            WHERE ($lecturer IS NULL OR a.LecturerId = $lecturer)
+            ORDER BY a.SessionDate DESC, p.Name COLLATE NOCASE, a.SessionId;
+            """;
+        command.Parameters.AddWithValue("$lecturer", (object?)lecturerId ?? DBNull.Value);
+        using var reader = command.ExecuteReader();
+        var sessions = new List<SavedAttendanceSession>();
+        while (reader.Read())
+        {
+            var date = DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            sessions.Add(new SavedAttendanceSession(reader.GetInt64(0), date, reader.GetString(2),
+                reader.GetString(3), reader.GetString(4), reader.GetInt32(5)));
+        }
+        return sessions;
+    }
+
+    public IReadOnlyList<SavedAttendanceMark> ListMarks(long sessionId, long? lecturerId)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+
+        // use the saved marks so a change to the current roster doesn't change this list
+        command.CommandText = """
+            SELECT s.StudentId, s.Name, s.MatricNumber, m.Status
+            FROM AttendanceMarks m
+            JOIN Students s ON s.StudentId = m.StudentId
+            JOIN AttendanceSessions a ON a.SessionId = m.SessionId
+            WHERE a.SessionId = $session AND ($lecturer IS NULL OR a.LecturerId = $lecturer)
+            ORDER BY s.Name COLLATE NOCASE, s.StudentId;
+            """;
+        command.Parameters.AddWithValue("$session", sessionId);
+        command.Parameters.AddWithValue("$lecturer", (object?)lecturerId ?? DBNull.Value);
+        using var reader = command.ExecuteReader();
+        var marks = new List<SavedAttendanceMark>();
+        while (reader.Read())
+        {
+            var student = new RollCallStudent(reader.GetInt64(0), reader.GetString(1), reader.GetString(2));
+            marks.Add(new SavedAttendanceMark(student, Enum.Parse<AttendanceStatus>(reader.GetString(3))));
+        }
+        return marks;
+    }
+
+    public bool CorrectMark(long sessionId, long? lecturerId, AttendanceMark original, AttendanceStatus updated)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+
+        // check ownership and the old status in the update so a stale screen can't overwrite a newer mark
+        command.CommandText = """
+            UPDATE AttendanceMarks SET Status = $updated
+            WHERE SessionId = $session AND StudentId = $student AND Status = $original
+                AND EXISTS (
+                    SELECT 1 FROM AttendanceSessions
+                    WHERE SessionId = $session AND ($lecturer IS NULL OR LecturerId = $lecturer)
+                );
+            """;
+        command.Parameters.AddWithValue("$session", sessionId);
+        command.Parameters.AddWithValue("$lecturer", (object?)lecturerId ?? DBNull.Value);
+        command.Parameters.AddWithValue("$student", original.StudentId);
+        command.Parameters.AddWithValue("$original", original.Status.ToString());
+        command.Parameters.AddWithValue("$updated", updated.ToString());
+        return command.ExecuteNonQuery() == 1;
+    }
+
     private static AttendanceRoster? ReadRoster(SqliteConnection connection, long lecturerId,
         SqliteTransaction? transaction = null)
     {

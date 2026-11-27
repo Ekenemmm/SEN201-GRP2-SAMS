@@ -25,8 +25,10 @@ try
     // set up the attendance tables after their user and student tables exist
     var attendanceRepository = new SqliteAttendanceRepository(databasePath);
     attendanceRepository.Initialize();
-    var attendance = new RecordAttendancePrompt(new AttendanceService(attendanceRepository));
-    new LoginPrompt(new AuthenticationService(users), new StudentMenu(students), attendance).Run();
+    var attendance = new AttendanceService(attendanceRepository);
+    var savedAttendance = new SavedAttendanceMenu(attendance, students);
+    var recordAttendance = new RecordAttendancePrompt(attendance, savedAttendance);
+    new LoginPrompt(new AuthenticationService(users), new StudentMenu(students), recordAttendance, savedAttendance).Run();
     return 0;
 }
 catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)

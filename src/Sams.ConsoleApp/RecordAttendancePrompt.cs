@@ -3,23 +3,26 @@ using Sams.Core;
 
 namespace Sams.ConsoleApp;
 
-internal sealed class RecordAttendancePrompt(AttendanceService attendance)
+internal sealed class RecordAttendancePrompt(AttendanceService attendance, SavedAttendanceMenu savedAttendance)
 {
     public void Run(SignedInUser lecturer)
     {
         // use the lecturer's saved course every time they take attendance
         var roster = attendance.GetRoster(lecturer);
-        if (roster is null || roster.Students.Count == 0)
+        if (roster is null)
         {
-            Console.WriteLine(roster is null
-                ? "No course is assigned to your account."
-                : "No active students match your course's department and level.");
+            Console.WriteLine("No course is assigned to your account.");
             return;
         }
 
         Console.WriteLine($"\nRecord attendance for {roster.Course} | {roster.Department} | {roster.Level}");
         var date = ReadDate(lecturer);
         if (date is null) return;
+        if (roster.Students.Count == 0)
+        {
+            Console.WriteLine("No active students match your course's department and level.");
+            return;
+        }
 
         // collect all the marks before writing anything to the db
         var marks = new List<AttendanceMark>();
@@ -45,7 +48,7 @@ internal sealed class RecordAttendancePrompt(AttendanceService attendance)
 
     private DateOnly? ReadDate(SignedInUser lecturer)
     {
-        // ask for another date if it is invalid or the lecturer already saved that day
+        // retry invalid dates and open saved marks when the date already exists
         while (true)
         {
             Console.Write("Attendance date (yyyy-MM-dd, blank to go back): ");
@@ -60,11 +63,13 @@ internal sealed class RecordAttendancePrompt(AttendanceService attendance)
             }
 
             if (!attendance.HasSession(lecturer, date)) return date;
-            Console.WriteLine("You already recorded attendance for this date. Enter a different date.");
+            Console.WriteLine("Attendance for this date is already saved.");
+            savedAttendance.OpenDate(lecturer, date);
+            return null;
         }
     }
 
-    private static AttendanceStatus? ReadMark(RollCallStudent student)
+    internal static AttendanceStatus? ReadMark(RollCallStudent student)
     {
         // only move to the next student after getting a p or an a
         while (true)
