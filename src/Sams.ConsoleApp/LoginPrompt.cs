@@ -46,7 +46,7 @@ internal sealed class LoginPrompt(AuthenticationService authentication, StudentM
             {
                 // only admins get access to student management
                 Console.Write(user.Role == UserRole.Admin
-                    ? "2. Student management   1. Log out   0. Exit: "
+                    ? "3. Add Lecturer   2. Student management   1. Log out   0. Exit: "
                     : "1. Log out   0. Exit: ");
                 switch (Console.ReadLine()?.Trim())
                 {
@@ -57,6 +57,9 @@ internal sealed class LoginPrompt(AuthenticationService authentication, StudentM
                         break;
                     case "2" when user.Role == UserRole.Admin:
                         studentMenu.Run();
+                        continue;
+                    case "3" when user.Role == UserRole.Admin:
+                        new AddLecturerPrompt(authentication).Run(user);
                         continue;
                     default:
                         Console.WriteLine("Choose one of the options shown.");
@@ -109,7 +112,7 @@ internal sealed class LoginPrompt(AuthenticationService authentication, StudentM
     }
 
     // read keystrokes directly so the terminal only shows stars
-    private static string? ReadPassword(string prompt)
+    internal static string? ReadPassword(string prompt)
     {
         // readkey needs an interactive terminal
         if (Console.IsInputRedirected)

@@ -25,6 +25,14 @@ public sealed class SqliteUserRepository(string databasePath) : IUserRepository
                 PasswordHash TEXT NOT NULL,
                 Role TEXT NOT NULL CHECK (Role IN ('Admin', 'Lecturer'))
             );
+
+            CREATE TABLE IF NOT EXISTS LecturerProfiles (
+                UserId INTEGER PRIMARY KEY REFERENCES Users(UserId) ON DELETE CASCADE,
+                Name TEXT NOT NULL,
+                Course TEXT NOT NULL,
+                Department TEXT NOT NULL,
+                Level INTEGER NOT NULL CHECK (Level > 0)
+            );
             """;
         command.ExecuteNonQuery();
     }
@@ -56,20 +64,59 @@ public sealed class SqliteUserRepository(string databasePath) : IUserRepository
         return command.ExecuteNonQuery() == 1;
     }
 
+    public bool TryCreateLecturer(string username, string passwordHash, LecturerDetails details)
+    {
+        // save the login and its one teaching assignment together
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction();
+        using var account = connection.CreateCommand();
+        account.Transaction = transaction;
+        account.CommandText = """
+            INSERT INTO Users (Username, PasswordHash, Role)
+            VALUES ($username, $passwordHash, 'Lecturer')
+            ON CONFLICT (Username) DO NOTHING
+            RETURNING UserId;
+            """;
+        account.Parameters.AddWithValue("$username", username);
+        account.Parameters.AddWithValue("$passwordHash", passwordHash);
+
+        // an existing username leaves no new account to attach the profile to
+        if (account.ExecuteScalar() is not long userId)
+        {
+            return false;
+        }
+
+        // keep one profile per user id and roll everything back if this insert fails
+        using var profile = connection.CreateCommand();
+        profile.Transaction = transaction;
+        profile.CommandText = """
+            INSERT INTO LecturerProfiles (UserId, Name, Course, Department, Level)
+            VALUES ($id, $name, $course, $department, $level);
+            """;
+        profile.Parameters.AddWithValue("$id", userId);
+        profile.Parameters.AddWithValue("$name", details.Name);
+        profile.Parameters.AddWithValue("$course", details.Course);
+        profile.Parameters.AddWithValue("$department", details.Department);
+        profile.Parameters.AddWithValue("$level", details.Level);
+        profile.ExecuteNonQuery();
+        transaction.Commit();
+        return true;
+    }
+
     // fetch one account by username for the password check
     public UserAccount? FindByUsername(string username)
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT Username, PasswordHash, Role FROM Users WHERE Username = $username;
+            SELECT UserId, Username, PasswordHash, Role FROM Users WHERE Username = $username;
             """;
         command.Parameters.AddWithValue("$username", username);
         using var reader = command.ExecuteReader();
 
         // turn the row into an account obj if the username exists
         return reader.Read()
-            ? new UserAccount(reader.GetString(0), reader.GetString(1), Enum.Parse<UserRole>(reader.GetString(2)))
+            ? new UserAccount(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), Enum.Parse<UserRole>(reader.GetString(3)))
             : null;
     }
 

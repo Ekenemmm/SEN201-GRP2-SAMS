@@ -22,18 +22,53 @@ public sealed class AuthenticationService(IUserRepository users)
             throw new ArgumentException("Password is too short.", nameof(password));
         }
 
-        // use a fresh salt and keep the hash settings with the result
-        var salt = RandomNumberGenerator.GetBytes(16);
-        var hash = DeriveHash(password, salt, Iterations);
-        var storedHash = $"pbkdf2-sha256:{Iterations}:{Convert.ToBase64String(salt)}:{Convert.ToBase64String(hash)}";
-        return users.TryCreateFirstAdmin(username.Trim(), storedHash);
+        return users.TryCreateFirstAdmin(username.Trim(), HashPassword(password));
+    }
+
+    public bool TryCreateLecturer(SignedInUser actor, string username, string password, LecturerDetails details)
+    {
+        // check the signed-in role here too so the menu isn't the only check
+        if (actor.Role != UserRole.Admin)
+        {
+            throw new UnauthorizedAccessException("Only an Admin can add a Lecturer.");
+        }
+
+        // check and trim the fields before handing them to sqlite
+        ArgumentException.ThrowIfNullOrWhiteSpace(username);
+        ArgumentNullException.ThrowIfNull(password);
+        ArgumentException.ThrowIfNullOrWhiteSpace(details.Name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(details.Course);
+        ArgumentException.ThrowIfNullOrWhiteSpace(details.Department);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(details.Level);
+        if (password.Length < MinimumPasswordLength)
+        {
+            throw new ArgumentException("Password is too short.", nameof(password));
+        }
+
+        return users.TryCreateLecturer(username.Trim(), HashPassword(password), details with
+        {
+            Name = details.Name.Trim(),
+            Course = details.Course.Trim(),
+            Department = details.Department.Trim()
+        });
     }
 
     // look up the account and return it only if the password matches
-    public UserAccount? SignIn(string username, string password)
+    public SignedInUser? SignIn(string username, string password)
     {
         var account = users.FindByUsername(username.Trim());
-        return account is not null && Verify(password, account.PasswordHash) ? account : null;
+        // the signed-in obj carries the user id and role without the stored hash
+        return account is not null && Verify(password, account.PasswordHash)
+            ? new SignedInUser(account.Id, account.Username, account.Role)
+            : null;
+    }
+
+    // use the same salted hash format for the admin and lecturer accounts
+    private static string HashPassword(string password)
+    {
+        var salt = RandomNumberGenerator.GetBytes(16);
+        var hash = DeriveHash(password, salt, Iterations);
+        return $"pbkdf2-sha256:{Iterations}:{Convert.ToBase64String(salt)}:{Convert.ToBase64String(hash)}";
     }
 
     private static bool Verify(string password, string storedHash)
