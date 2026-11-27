@@ -28,7 +28,10 @@ try
     var attendance = new AttendanceService(attendanceRepository);
     var savedAttendance = new SavedAttendanceMenu(attendance, students);
     var recordAttendance = new RecordAttendancePrompt(attendance, savedAttendance);
-    new LoginPrompt(new AuthenticationService(users), new StudentMenu(students), recordAttendance, savedAttendance).Run();
+    // give the report its own read query and reuse the usual archive cleanup
+    var reports = new AttendanceReportMenu(new AttendanceReportService(
+        new SqliteAttendanceReportRepository(databasePath), students));
+    new LoginPrompt(new AuthenticationService(users), new StudentMenu(students), recordAttendance, savedAttendance, reports).Run();
     return 0;
 }
 catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)

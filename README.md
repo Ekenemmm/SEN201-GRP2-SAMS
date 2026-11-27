@@ -18,3 +18,5 @@ Admins can choose **Add Lecturer** to create a separate login and assign one cou
 Lecturers can choose **Record attendance**, enter a date as `yyyy-MM-dd`, and mark each active student in the assigned department and level as Present or Absent. Each Lecturer can record one session per date.
 
 Choose **Saved attendance** to view and correct Present or Absent marks. Lecturers see their own sessions, and Admins see all sessions. Entering a date already recorded by the signed-in Lecturer also opens its saved marks.
+
+Admins can choose **Attendance report** to see days Present, total recorded dates, and attendance percentage for each matching student, course, and Lecturer. Earlier dates count for students who joined later. The report shows N/A when a course has no recorded dates. Choose **Export CSV** to save the displayed results.
