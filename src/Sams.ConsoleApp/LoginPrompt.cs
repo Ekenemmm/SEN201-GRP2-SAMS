@@ -50,10 +50,11 @@ internal sealed class LoginPrompt(AuthenticationService authentication, StudentM
             Console.WriteLine($"\nWelcome, {user.Username}");
             while (true)
             {
-                // only admins get access to student management
-                Console.Write(user.Role == UserRole.Admin
-                    ? "5. Attendance report   4. Saved attendance   3. Add Lecturer   2. Student management   1. Log out   0. Exit: "
-                    : "4. Saved attendance   2. Record attendance   1. Log out   0. Exit: ");
+                // show the options in order and keep exit at the bottom
+                Console.WriteLine(user.Role == UserRole.Admin
+                    ? "\nAdmin menu\n1. Log out\n2. Student management\n3. Add Lecturer\n4. Saved attendance\n5. Attendance report\n0. Exit"
+                    : "\nLecturer menu\n1. Log out\n2. Record attendance\n3. Saved attendance\n0. Exit");
+                Console.Write("Choose an option: ");
                 switch (Console.ReadLine()?.Trim())
                 {
                     case "0":
@@ -70,7 +71,8 @@ internal sealed class LoginPrompt(AuthenticationService authentication, StudentM
                     case "5" when user.Role == UserRole.Admin:
                         reports.Run(user);
                         continue;
-                    case "4":
+                    case "4" when user.Role == UserRole.Admin:
+                    case "3" when user.Role == UserRole.Lecturer:
                         savedAttendance.Run(user);
                         continue;
                     case "3" when user.Role == UserRole.Admin:

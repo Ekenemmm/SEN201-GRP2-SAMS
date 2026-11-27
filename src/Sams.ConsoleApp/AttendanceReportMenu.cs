@@ -23,7 +23,9 @@ internal sealed class AttendanceReportMenu(AttendanceReportService reports)
         PrintTable(rows);
         while (true)
         {
-            Console.Write("1. Export CSV   0. Back: ");
+            // keep the report choices in the same layout as the main menus
+            Console.WriteLine("\n1. Export CSV\n0. Back");
+            Console.Write("Choose an option: ");
             switch (Console.ReadLine()?.Trim())
             {
                 case null:
