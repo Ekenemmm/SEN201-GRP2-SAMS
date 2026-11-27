@@ -8,7 +8,12 @@ internal sealed class LoginPrompt(AuthenticationService authentication, StudentM
     // handle first launch, sign-in and logout from the console
     public void Run()
     {
-        Console.WriteLine("Student Attendance Management System");
+        // size the lines to the title so the banner stays even
+        const string title = "Student Attendance Management System";
+        var line = new string('-', title.Length);
+        Console.WriteLine(line);
+        Console.WriteLine(title);
+        Console.WriteLine(line);
 
         // only show setup if the db has no users yet
         if (authentication.NeedsFirstAdmin() && !CreateFirstAdmin())
@@ -42,7 +47,7 @@ internal sealed class LoginPrompt(AuthenticationService authentication, StudentM
             }
 
             // keep asking until the user picks logout or exit
-            Console.WriteLine($"Signed in as {user.Username} ({user.Role}).");
+            Console.WriteLine($"\nWelcome, {user.Username}");
             while (true)
             {
                 // only admins get access to student management
