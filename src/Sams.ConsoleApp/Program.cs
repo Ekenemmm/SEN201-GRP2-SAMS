@@ -22,7 +22,11 @@ try
     var students = new StudentService(studentRepository, TimeProvider.System);
     students.PurgeExpired();
 
-    new LoginPrompt(new AuthenticationService(users), new StudentMenu(students)).Run();
+    // set up the attendance tables after their user and student tables exist
+    var attendanceRepository = new SqliteAttendanceRepository(databasePath);
+    attendanceRepository.Initialize();
+    var attendance = new RecordAttendancePrompt(new AttendanceService(attendanceRepository));
+    new LoginPrompt(new AuthenticationService(users), new StudentMenu(students), attendance).Run();
     return 0;
 }
 catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)

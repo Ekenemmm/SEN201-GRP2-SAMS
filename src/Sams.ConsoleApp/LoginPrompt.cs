@@ -2,7 +2,8 @@ using Sams.Core;
 
 namespace Sams.ConsoleApp;
 
-internal sealed class LoginPrompt(AuthenticationService authentication, StudentMenu studentMenu)
+internal sealed class LoginPrompt(AuthenticationService authentication, StudentMenu studentMenu,
+    RecordAttendancePrompt attendance)
 {
     // handle first launch, sign-in and logout from the console
     public void Run()
@@ -47,7 +48,7 @@ internal sealed class LoginPrompt(AuthenticationService authentication, StudentM
                 // only admins get access to student management
                 Console.Write(user.Role == UserRole.Admin
                     ? "3. Add Lecturer   2. Student management   1. Log out   0. Exit: "
-                    : "1. Log out   0. Exit: ");
+                    : "2. Record attendance   1. Log out   0. Exit: ");
                 switch (Console.ReadLine()?.Trim())
                 {
                     case "0":
@@ -57,6 +58,9 @@ internal sealed class LoginPrompt(AuthenticationService authentication, StudentM
                         break;
                     case "2" when user.Role == UserRole.Admin:
                         studentMenu.Run();
+                        continue;
+                    case "2" when user.Role == UserRole.Lecturer:
+                        attendance.Run(user);
                         continue;
                     case "3" when user.Role == UserRole.Admin:
                         new AddLecturerPrompt(authentication).Run(user);

@@ -14,3 +14,5 @@ On the first launch, choose an Admin username and a password of at least 12 char
 After signing in as an Admin, choose **Student management** to view, add, edit, archive, or restore students. Enter a numeric level such as 100. Matric numbers are unique, including while a student is archived. An archived student can be restored for 30 days. The app removes expired student records on startup and during student management.
 
 Admins can choose **Add Lecturer** to create a separate login and assign one course, department, and numeric level. The Lecturer can then sign in with the username and password set by the Admin.
+
+Lecturers can choose **Record attendance**, enter a date as `yyyy-MM-dd`, and mark each active student in the assigned department and level as Present or Absent. Each Lecturer can record one session per date.
