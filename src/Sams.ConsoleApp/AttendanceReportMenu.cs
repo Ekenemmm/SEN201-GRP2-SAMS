@@ -43,7 +43,8 @@ internal sealed class AttendanceReportMenu(AttendanceReportService reports)
 
     private static string[] FormatRow(AttendanceReportRow row) =>
     [
-        row.MatricNumber, row.StudentName, row.Department, row.Level.ToString(CultureInfo.InvariantCulture),
+        // use one department casing for both the console and the csv
+        row.MatricNumber, row.StudentName, row.Department.ToLowerInvariant(), row.Level.ToString(CultureInfo.InvariantCulture),
         row.Course, row.Lecturer, row.PresentDays.ToString(CultureInfo.InvariantCulture),
         row.RecordedDates.ToString(CultureInfo.InvariantCulture),
         row.Percentage is { } percent ? percent.ToString("0.##", CultureInfo.InvariantCulture) + "%" : "N/A"
